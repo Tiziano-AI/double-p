@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Double Pendulum</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2305070d'/%3E%3Ccircle cx='25' cy='24' r='8' fill='%2361f6d3'/%3E%3Ccircle cx='42' cy='43' r='10' fill='%23ff7cc8'/%3E%3Cpath d='M32 5 25 24 42 43' stroke='%23eef5ff' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      --bg:#05070d;--panel:rgba(12,16,28,.68);--panel2:rgba(20,28,48,.5);
+      --line:rgba(151,190,255,.18);--text:#eef5ff;--muted:#91a2bf;
+      --a:#61f6d3;--b:#8ca8ff;--c:#ff7cc8;--gold:#ffd27a;
+      color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--text)}
+    body:before{
+      content:"";position:fixed;inset:-30%;pointer-events:none;
+      background:
+        radial-gradient(circle at 16% 10%,rgba(97,246,211,.22),transparent 28%),
+        radial-gradient(circle at 86% 78%,rgba(255,124,200,.18),transparent 25%),
+        radial-gradient(circle at 70% 10%,rgba(140,168,255,.16),transparent 24%),
+        linear-gradient(135deg,#05070d 0%,#08111d 45%,#120a18 100%);
+      filter:saturate(1.12)
+    }
+    .app{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:14px;height:100%;padding:18px}
+    header,.controls,.card{
+      border:1px solid var(--line);background:linear-gradient(180deg,var(--panel),rgba(6,9,17,.58));
+      box-shadow:0 24px 80px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);
+      backdrop-filter:blur(22px);border-radius:24px
+    }
+    header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 16px 14px 18px}
+    .brand{display:flex;align-items:center;gap:14px;min-width:0}
+    .mark{width:42px;height:42px;border-radius:14px;background:
+      radial-gradient(circle at 35% 30%,#fff 0 5%,transparent 6%),
+      conic-gradient(from 210deg,var(--a),var(--b),var(--c),var(--gold),var(--a));
+      box-shadow:0 0 34px rgba(97,246,211,.28)}
+    h1{font-size:15px;letter-spacing:.28em;text-transform:uppercase;margin:0}
+    .sub{margin-top:3px;color:var(--muted);font-size:12px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .meters{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .pill{border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.045);padding:8px 11px;color:#cfe0ff;font-size:12px}
+    main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.82fr);gap:14px;min-height:0}
+    .card{position:relative;overflow:hidden;min-height:0}
+    canvas{display:block;width:100%;height:100%}
+    .label{
+      position:absolute;left:16px;top:14px;padding:8px 11px;border-radius:999px;border:1px solid var(--line);
+      background:rgba(3,6,13,.42);color:#c7d6f3;font-size:11px;letter-spacing:.08em;pointer-events:none
+    }
+    .hint{
+      position:absolute;right:16px;bottom:14px;max-width:min(420px,70%);padding:10px 12px;border:1px solid rgba(97,246,211,.18);
+      border-radius:18px;background:rgba(4,8,16,.5);color:#a8b7d2;font-size:12px;line-height:1.35;pointer-events:none
+    }
+    .controls{display:grid;grid-template-columns:auto auto repeat(5,minmax(118px,1fr));gap:12px;align-items:center;padding:13px}
+    button{
+      height:44px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--a),var(--b));
+      color:#041015;font-weight:800;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+      box-shadow:0 12px 28px rgba(97,246,211,.16)
+    }
+    button.secondary{background:rgba(255,255,255,.065);color:#dce8ff;border:1px solid var(--line);box-shadow:none}
+    .control{min-width:0;border:1px solid rgba(255,255,255,.08);background:var(--panel2);border-radius:18px;padding:10px 11px}
+    .row{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;color:#b7c6df;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+    .row b{color:var(--text);font-variant-numeric:tabular-nums}
+    input[type=range]{width:100%;accent-color:var(--a);cursor:pointer}
+    @media (max-width:900px){
+      html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+      .app{padding:12px;gap:10px;min-height:100vh;height:auto;overflow:visible}
+      main{grid-template-columns:1fr;grid-template-rows:minmax(440px,58vh) minmax(300px,38vh)}
+      .controls{grid-template-columns:1fr 1fr}.controls .control{grid-column:auto}.meters{display:none}
+      header{align-items:flex-start}.sub{white-space:normal}.hint{max-width:calc(100% - 32px)}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="mark"></div>
+        <div><h1>Double Pendulum</h1><div class="sub">Drag a bob to set initial angles. Release to launch the chaotic orbit.</div></div>
+      </div>
+      <div class="meters">
+        <div class="pill" id="fps">60 fps</div><div class="pill" id="energy">ΔE 0.00%</div><div class="pill" id="mode">running</div>
+      </div>
+    </header>
+    <main>
+      <section class="card"><div class="label">Motion</div><canvas id="scene"></canvas><div class="hint">Click and drag the upper or lower mass. The lower mass leaves a luminous fading trail.</div></section>
+      <section class="card"><div class="label">Angle vs angular velocity</div><canvas id="phase"></canvas></section>
+    </main>
+    <section class="controls" id="controls">
+      <button id="toggle">Pause</button>
+      <button class="secondary" id="reset">Reset</button>
+      <div class="control"><div class="row"><span>Gravity</span><b><span id="gVal"></span> m/s²</b></div><input id="gravity" type="range" min="1" max="22" step=".01" value="9.81"></div>
+      <div class="control"><div class="row"><span>Rod A</span><b><span id="l1Val"></span> m</b></div><input id="len1" type="range" min=".45" max="2.3" step=".01" value="1.24"></div>
+      <div class="control"><div class="row"><span>Rod B</span><b><span id="l2Val"></span> m</b></div><input id="len2" type="range" min=".45" max="2.3" step=".01" value="1.08"></div>
+      <div class="control"><div class="row"><span>Mass A</span><b><span id="m1Val"></span> kg</b></div><input id="mass1" type="range" min=".2" max="5" step=".01" value="1.25"></div>
+      <div class="control"><div class="row"><span>Mass B</span><b><span id="m2Val"></span> kg</b></div><input id="mass2" type="range" min=".2" max="5" step=".01" value="1.65"></div>
+    </section>
+  </div>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const scene = $("scene"), phase = $("phase"), sctx = scene.getContext("2d"), pctx = phase.getContext("2d");
+    const ui = {
+      gravity:$("gravity"), len1:$("len1"), len2:$("len2"), mass1:$("mass1"), mass2:$("mass2"),
+      gVal:$("gVal"), l1Val:$("l1Val"), l2Val:$("l2Val"), m1Val:$("m1Val"), m2Val:$("m2Val"),
+      fps:$("fps"), energy:$("energy"), mode:$("mode"), toggle:$("toggle"), reset:$("reset")
+    };
+    const TAU = Math.PI * 2, fixed = 1 / 240;
+    let p = {}, st, running = true, dragging = 0, last = performance.now(), acc = 0, e0 = 0, fpsLast = last, frames = 0;
+    let trail = [], phaseTrace = [], geom = null;
+
+    function params(){
+      p = { g:+ui.gravity.value, l1:+ui.len1.value, l2:+ui.len2.value, m1:+ui.mass1.value, m2:+ui.mass2.value };
+      ui.gVal.textContent = p.g.toFixed(2); ui.l1Val.textContent = p.l1.toFixed(2); ui.l2Val.textContent = p.l2.toFixed(2);
+      ui.m1Val.textContent = p.m1.toFixed(2); ui.m2Val.textContent = p.m2.toFixed(2); e0 = energy();
+    }
+    const wrap = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+    function reset(){
+      st = { a1:1.82, w1:0, a2:2.62, w2:0 }; trail = []; phaseTrace = []; acc = 0; e0 = energy(); running = true; ui.toggle.textContent = "Pause";
+    }
+    function deriv(q){
+      const {a1,w1,a2,w2} = q, {g,l1,l2,m1,m2} = p, d = a1 - a2, den = 2*m1 + m2 - m2*Math.cos(2*d);
+      const dw1 = (-g*(2*m1+m2)*Math.sin(a1) - m2*g*Math.sin(a1-2*a2) - 2*Math.sin(d)*m2*(w2*w2*l2 + w1*w1*l1*Math.cos(d))) / (l1*den);
+      const dw2 = (2*Math.sin(d)*(w1*w1*l1*(m1+m2) + g*(m1+m2)*Math.cos(a1) + w2*w2*l2*m2*Math.cos(d))) / (l2*den);
+      return { a1:w1, w1:dw1, a2:w2, w2:dw2 };
+    }
+    function add(q,k,h){ return {a1:q.a1+k.a1*h,w1:q.w1+k.w1*h,a2:q.a2+k.a2*h,w2:q.w2+k.w2*h}; }
+    function integrate(h){
+      const k1 = deriv(st), k2 = deriv(add(st,k1,h/2)), k3 = deriv(add(st,k2,h/2)), k4 = deriv(add(st,k3,h));
+      st.a1 = wrap(st.a1 + h*(k1.a1 + 2*k2.a1 + 2*k3.a1 + k4.a1)/6);
+      st.w1 += h*(k1.w1 + 2*k2.w1 + 2*k3.w1 + k4.w1)/6;
+      st.a2 = wrap(st.a2 + h*(k1.a2 + 2*k2.a2 + 2*k3.a2 + k4.a2)/6);
+      st.w2 += h*(k1.w2 + 2*k2.w2 + 2*k3.w2 + k4.w2)/6;
+      st.w1 = clamp(st.w1,-80,80); st.w2 = clamp(st.w2,-80,80);
+    }
+    function energy(){
+      if(!st || !p.g) return 0;
+      const {a1,w1,a2,w2} = st, {g,l1,l2,m1,m2} = p, c = Math.cos(a1-a2);
+      const T = .5*m1*l1*l1*w1*w1 + .5*m2*(l1*l1*w1*w1 + l2*l2*w2*w2 + 2*l1*l2*w1*w2*c);
+      const V = -(m1+m2)*g*l1*Math.cos(a1) - m2*g*l2*Math.cos(a2);
+      return T + V;
+    }
+    function fit(c){
+      const r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5);
+      const w = Math.max(1, Math.round(r.width*d)), h = Math.max(1, Math.round(r.height*d));
+      if(c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+      const ctx = c.getContext("2d"); ctx.setTransform(d,0,0,d,0,0); return {w:r.width,h:r.height,d};
+    }
+    function points(){
+      const r = fit(scene), pivot = {x:r.w*.5,y:r.h*.21}, sc = Math.min(r.w*.42/(p.l1+p.l2), (r.h-pivot.y-34)/(p.l1+p.l2));
+      const x1 = pivot.x + Math.sin(st.a1)*p.l1*sc, y1 = pivot.y + Math.cos(st.a1)*p.l1*sc;
+      const x2 = x1 + Math.sin(st.a2)*p.l2*sc, y2 = y1 + Math.cos(st.a2)*p.l2*sc;
+      geom = {r,pivot,sc,x1,y1,x2,y2}; return geom;
+    }
+    function bg(ctx,w,h){
+      const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,"#07101c"); g.addColorStop(.56,"#070a12"); g.addColorStop(1,"#160817");
+      ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+      ctx.save(); ctx.globalAlpha = .8;
+      for(let i=0;i<72;i++){ const x=(i*97)%w, y=(i*53)%h; ctx.fillStyle = i%5 ? "rgba(154,190,255,.08)" : "rgba(97,246,211,.14)"; ctx.fillRect(x,y,1.15,1.15); }
+      ctx.restore();
+    }
+    function bobGradient(ctx,x,y,r,a,b){
+      const g = ctx.createRadialGradient(x-r*.35,y-r*.45,r*.1,x,y,r); g.addColorStop(0,"#fff"); g.addColorStop(.24,a); g.addColorStop(1,b); return g;
+    }
+    function drawScene(){
+      const {r,pivot,sc,x1,y1,x2,y2} = points(); bg(sctx,r.w,r.h);
+      sctx.save(); sctx.lineCap = "round"; sctx.lineJoin = "round";
+      const glow = sctx.createRadialGradient(x2,y2,8,x2,y2,Math.max(180,sc*.85)); glow.addColorStop(0,"rgba(97,246,211,.18)"); glow.addColorStop(1,"transparent");
+      sctx.fillStyle = glow; sctx.fillRect(0,0,r.w,r.h);
+      if(trail.length > 2){
+        for(let i=1;i<trail.length;i++){
+          const a = i / trail.length, A = trail[i-1], B = trail[i];
+          sctx.strokeStyle = `hsla(${170 + a*140},95%,68%,${a*.5})`;
+          sctx.lineWidth = 1 + a*4; sctx.beginPath();
+          sctx.moveTo(pivot.x + A.x*sc, pivot.y + A.y*sc); sctx.lineTo(pivot.x + B.x*sc, pivot.y + B.y*sc); sctx.stroke();
+        }
+      }
+      const rod = sctx.createLinearGradient(pivot.x,pivot.y,x2,y2); rod.addColorStop(0,"rgba(235,246,255,.9)"); rod.addColorStop(.5,"rgba(97,246,211,.95)"); rod.addColorStop(1,"rgba(255,124,200,.9)");
+      sctx.shadowBlur = 18; sctx.shadowColor = "rgba(97,246,211,.22)"; sctx.strokeStyle = rod; sctx.lineWidth = 5;
+      sctx.beginPath(); sctx.moveTo(pivot.x,pivot.y); sctx.lineTo(x1,y1); sctx.lineTo(x2,y2); sctx.stroke();
+      sctx.shadowBlur = 0; sctx.strokeStyle = "rgba(255,255,255,.14)"; sctx.lineWidth = 1.2;
+      sctx.beginPath(); sctx.arc(pivot.x,pivot.y,8,0,TAU); sctx.stroke();
+      const r1 = 13 + Math.sqrt(p.m1)*5.5, r2 = 13 + Math.sqrt(p.m2)*5.5;
+      sctx.shadowBlur = 32; sctx.shadowColor = "rgba(140,168,255,.38)"; sctx.fillStyle = bobGradient(sctx,x1,y1,r1,"#b6c7ff","#3b55b7");
+      sctx.beginPath(); sctx.arc(x1,y1,r1,0,TAU); sctx.fill();
+      sctx.shadowColor = "rgba(255,124,200,.38)"; sctx.fillStyle = bobGradient(sctx,x2,y2,r2,"#ffd1ec","#9f2771");
+      sctx.beginPath(); sctx.arc(x2,y2,r2,0,TAU); sctx.fill();
+      if(dragging){ sctx.shadowBlur = 18; sctx.strokeStyle = "rgba(255,210,122,.85)"; sctx.lineWidth = 2; sctx.beginPath(); sctx.arc(dragging===1?x1:x2,dragging===1?y1:y2,(dragging===1?r1:r2)+10,0,TAU); sctx.stroke(); }
+      sctx.restore();
+    }
+    function drawPhase(){
+      const r = fit(phase), pad = 44, W = r.w - pad*2, H = r.h - pad*2; bg(pctx,r.w,r.h);
+      pctx.save(); pctx.translate(pad,pad);
+      const maxW = Math.max(4, Math.min(24, Math.ceil(Math.max(...phaseTrace.slice(-500).map(v=>Math.abs(v.w)), Math.abs(st.w2))*1.2)));
+      pctx.strokeStyle = "rgba(151,190,255,.13)"; pctx.lineWidth = 1;
+      for(let i=0;i<=8;i++){ const x=W*i/8, y=H*i/8; pctx.beginPath(); pctx.moveTo(x,0); pctx.lineTo(x,H); pctx.moveTo(0,y); pctx.lineTo(W,y); pctx.stroke(); }
+      pctx.strokeStyle = "rgba(238,245,255,.3)"; pctx.beginPath(); pctx.moveTo(W/2,0); pctx.lineTo(W/2,H); pctx.moveTo(0,H/2); pctx.lineTo(W,H/2); pctx.stroke();
+      if(phaseTrace.length > 1){
+        for(let i=1;i<phaseTrace.length;i++){
+          const A = phaseTrace[i-1], B = phaseTrace[i], a = i/phaseTrace.length;
+          pctx.strokeStyle = `hsla(${205+a*120},94%,70%,${a*.56})`; pctx.lineWidth = 1 + a*2.2; pctx.beginPath();
+          pctx.moveTo((A.a+Math.PI)/TAU*W, H/2 - clamp(A.w,-maxW,maxW)/maxW*H/2);
+          pctx.lineTo((B.a+Math.PI)/TAU*W, H/2 - clamp(B.w,-maxW,maxW)/maxW*H/2); pctx.stroke();
+        }
+      }
+      const cx = (wrap(st.a2)+Math.PI)/TAU*W, cy = H/2 - clamp(st.w2,-maxW,maxW)/maxW*H/2;
+      pctx.shadowBlur = 22; pctx.shadowColor = "rgba(97,246,211,.7)"; pctx.fillStyle = "#61f6d3"; pctx.beginPath(); pctx.arc(cx,cy,5.5,0,TAU); pctx.fill();
+      pctx.shadowBlur = 0; pctx.fillStyle = "#aab8d2"; pctx.font = "11px ui-sans-serif,system-ui"; pctx.fillText("-π",0,H+22); pctx.fillText("π",W-10,H+22); pctx.fillText(`ω ±${maxW}`,4,-14); pctx.restore();
+    }
+    function sample(){
+      const x = p.l1*Math.sin(st.a1) + p.l2*Math.sin(st.a2), y = p.l1*Math.cos(st.a1) + p.l2*Math.cos(st.a2);
+      trail.push({x,y}); if(trail.length > 820) trail.shift();
+      phaseTrace.push({a:wrap(st.a2),w:st.w2}); if(phaseTrace.length > 1250) phaseTrace.shift();
+    }
+    function animate(now){
+      const dt = Math.min((now-last)/1000,.05); last = now; frames++;
+      if(now - fpsLast > 600){ ui.fps.textContent = `${Math.round(frames*1000/(now-fpsLast))} fps`; frames = 0; fpsLast = now; }
+      if(running && !dragging){ acc += dt; let n = 0; while(acc >= fixed && n++ < 18){ integrate(fixed); acc -= fixed; } if(n >= 18) acc = 0; sample(); }
+      const drift = e0 ? (energy()-e0)/Math.max(1e-9,Math.abs(e0))*100 : 0;
+      ui.energy.textContent = `ΔE ${drift.toFixed(2)}%`; ui.mode.textContent = dragging ? "setting angle" : running ? "running" : "paused";
+      drawScene(); drawPhase(); requestAnimationFrame(animate);
+      scene.dataset.snapshot = JSON.stringify(diagnosticSnapshot());
+    }
+    function pointer(e){
+      const g = points(), r = scene.getBoundingClientRect(), x = e.clientX-r.left, y = e.clientY-r.top; return {...g,x,y};
+    }
+    scene.addEventListener("pointerdown", e => {
+      const q = pointer(e), d1 = Math.hypot(q.x-q.x1,q.y-q.y1), d2 = Math.hypot(q.x-q.x2,q.y-q.y2);
+      if(Math.min(d1,d2) < 38){ dragging = d2 < d1 ? 2 : 1; running = false; st.w1 = st.w2 = 0; trail = []; phaseTrace = []; scene.setPointerCapture(e.pointerId); }
+    });
+    scene.addEventListener("pointermove", e => {
+      if(!dragging) return; const q = pointer(e);
+      if(dragging === 1) st.a1 = wrap(Math.atan2(q.x-q.pivot.x,q.y-q.pivot.y));
+      else st.a2 = wrap(Math.atan2(q.x-q.x1,q.y-q.y1));
+      st.w1 = st.w2 = 0; e0 = energy();
+    });
+    const release = e => { if(dragging){ dragging = 0; running = true; last = performance.now(); acc = 0; e0 = energy(); try{scene.releasePointerCapture(e.pointerId)}catch{} } };
+    scene.addEventListener("pointerup", release); scene.addEventListener("pointercancel", release);
+    for(const k of ["gravity","len1","len2","mass1","mass2"]) ui[k].addEventListener("input", params);
+    ui.toggle.addEventListener("click", () => { running = !running; ui.toggle.textContent = running ? "Pause" : "Start"; last = performance.now(); e0 = energy(); });
+    ui.reset.addEventListener("click", reset);
+    function diagnosticSnapshot(){
+      const q = points(), vals = [st.a1,st.w1,st.a2,st.w2,p.g,p.l1,p.l2,p.m1,p.m2,energy()];
+      return { state:{...st}, params:{...p}, energy:energy(), energyDrift:e0 ? (energy()-e0)/Math.abs(e0) : 0,
+        finite:vals.every(Number.isFinite), running, dragging, trail:trail.length, phase:phaseTrace.length,
+        bobs:{ upper:{x:q.x1,y:q.y1}, lower:{x:q.x2,y:q.y2}, pivot:q.pivot }, canvas:{w:q.r.w,h:q.r.h} };
+    }
+    Object.defineProperty(window, "__doublePendulum", { value: { snapshot: diagnosticSnapshot }});
+    params(); reset(); requestAnimationFrame(animate);
+  })();
+  </script>
+</body>
+</html>
