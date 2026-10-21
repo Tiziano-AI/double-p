@@ -189,8 +189,8 @@
       sctx.restore();
     }
     function drawPhase(){
-      const r = fit(phase), pad = 44, W = r.w - pad*2, H = r.h - pad*2; bg(pctx,r.w,r.h);
-      pctx.save(); pctx.translate(pad,pad);
+      const r = fit(phase), pad = 44, top = 68, W = r.w - pad*2, H = r.h - top - pad; bg(pctx,r.w,r.h);
+      pctx.save(); pctx.translate(pad,top);
       const maxW = Math.max(4, Math.min(24, Math.ceil(Math.max(...phaseTrace.slice(-500).map(v=>Math.abs(v.w)), Math.abs(st.w2))*1.2)));
       pctx.strokeStyle = "rgba(151,190,255,.13)"; pctx.lineWidth = 1;
       for(let i=0;i<=8;i++){ const x=W*i/8, y=H*i/8; pctx.beginPath(); pctx.moveTo(x,0); pctx.lineTo(x,H); pctx.moveTo(0,y); pctx.lineTo(W,y); pctx.stroke(); }
